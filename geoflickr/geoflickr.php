@@ -8,11 +8,12 @@
 	 * Author URI: https://github.com/jbd7
 	 * License: GPL-3.0-or-later
 	 * License URI: https://www.gnu.org/licenses/gpl-3.0.html
-	 * Version: 1.41
+	 * Version: 1.50
 	 * Requires at least: 5.0
 	 * Requires PHP: 5.3
+	 * Text Domain: geoflickr
 	 * 
-	 * Copyright (c) 2016 - 2023 jbd7. All rights reserved.
+	 * Copyright (c) 2016 - 2026 jbd7. All rights reserved.
 	 * 
 	 * This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.
 	 * 
@@ -21,55 +22,101 @@
 	 * You should have received a copy of the GNU General Public License along with this program. If not, see <https://www.gnu.org/licenses/>.
 	 */	 
 
+	// Exit if the file is opened directly instead of being loaded by WordPress
+	if ( ! defined( 'ABSPATH' ) ) {
+		exit;
+	}
+
 	# Thanks to the original author of Flickr foto info: Tarique Sani (www.sanisoft.com)
 	
 	# Uncomment the next two lines to see error messages if things fail...
 	# error_reporting(E_ALL);
 	# ini_set("display_errors", 1);
 
-	define('GEOFLICKR_VERSION', '1.41'); // Use this constant wherever versioning is needed
+	define('GEOFLICKR_VERSION', '1.50'); // Use this constant wherever versioning is needed
 
 	add_action('admin_menu', 'geoflickr_config_page');
 	add_action('admin_init', 'geoflickr_admininit' );
 
 
-	function geoflickr_load_scripts() {
-			wp_enqueue_script('thickbox');
-			wp_enqueue_script('jquery');
-			$geoflickr_flickrToolbarJs = plugin_dir_url( __FILE__ ) . 'js/geoflickr_toolbar.js';
-			wp_register_script('geoflickr_flickrToolbarJs', $geoflickr_flickrToolbarJs, array('jquery'), GEOFLICKR_VERSION, false);
-			
-			$translation_array = array(
-				//'flickr_api_key' => get_option('geoflickr_flickrapikey'),
-				//'google_api_key' => get_option('geoflickr_googleapikey'),
-				'geoflickrexcludedclasses' => get_option('geoflickr_excludedclasses'),
-				'geoflickrrequiredclasses' => get_option('geoflickr_requiredclasses'),
-				'geoflickrverticaloffset' => get_option('geoflickr_verticaloffset'),
-				'geoflickrplugindirurl' => plugin_dir_url( __FILE__ ),
-				'geoflickr_version' => GEOFLICKR_VERSION, // Plugin version
-				'nonce' => wp_create_nonce('geoflickr_nonce_action')
-				);
-
-			wp_localize_script( 'geoflickr_flickrToolbarJs', 'geoflickr_vars', $translation_array );
-
-			wp_enqueue_script('geoflickr_flickrToolbarJs', '', array('jquery'), GEOFLICKR_VERSION, true);
-
-		
-
+	// Version added to the address of a script or stylesheet. It includes the time the file was changed:
+	// browsers can keep these files for days, and a page refresh doesn't renew those of the popup.
+	function geoflickr_file_version( $file ) {
+		$path = dirname( __FILE__ ) . '/' . $file;
+		return GEOFLICKR_VERSION . ( file_exists( $path ) ? '.' . filemtime( $path ) : '' );
 	}
 
 
+	// The Flickr photo ID in the address, digits only, or '' if there is none
+	function geoflickr_get_photo_id() {
+		$geoflickr_id = get_query_var( 'geoflickr_id' );
+		return is_scalar( $geoflickr_id ) ? preg_replace( '/\D/', '', (string) $geoflickr_id ) : '';
+	}
 
-	function geoflickr_load_styles() {
+
+	// Remembers whether a part of the page contains Flickr photos, and returns that part unchanged.
+	// Called without argument, only tells whether some were found.
+	function geoflickr_watch_content( $html = null ) {
+		static $found = false;
+		if ( func_num_args() === 0 ) {
+			return $found;
+		}
+		if ( ! $found && is_string( $html ) && false !== stripos( $html, 'flickr' ) ) {
+			$found = true;
+		}
+		return $html;
+	}
+
+	// Late priority, to see the final HTML: posts and pages, blocks (including block themes and block widgets),
+	// shortcodes, widgets, featured images, and descriptions of categories and tags
+	foreach ( array( 'the_content', 'render_block', 'do_shortcode_tag', 'widget_text', 'widget_custom_html_content', 'post_thumbnail_html', 'term_description' ) as $geoflickr_hook ) {
+		add_filter( $geoflickr_hook, 'geoflickr_watch_content', PHP_INT_MAX );
+	}
+	unset( $geoflickr_hook );
+
+
+	// Runs at the end of the page, once its content is known, to load the balloon only where there are Flickr photos
+	function geoflickr_load_toolbar() {
+			// The map popup has its own scripts, see geoflickr_load_mapjs()
+			if ( '' != get_query_var( 'geoflickr_id' ) ) {
+				return;
+			}
+
+			/**
+			 * Filters whether the balloon is loaded on the current page.
+			 *
+			 * Return true for photos that the plugin can't see, for example written in a theme file.
+			 *
+			 * @param bool $load Whether Flickr photos were found in the page.
+			 */
+			if ( ! apply_filters( 'geoflickr_load_toolbar', geoflickr_watch_content() ) ) {
+				return;
+			}
+
 			wp_enqueue_style('thickbox');
-			$geoflickr_flickrToolbarCss =  plugin_dir_url( __FILE__ ) . 'css/geoflickr_toolbar.css';
-			wp_register_style('geoflickr_flickrToolbarCss', $geoflickr_flickrToolbarCss, array(), GEOFLICKR_VERSION);
-			wp_enqueue_style( 'geoflickr_flickrToolbarCss');
+			wp_enqueue_style( 'geoflickr_flickrToolbarCss', plugin_dir_url( __FILE__ ) . 'css/geoflickr_toolbar.css', array(), geoflickr_file_version( 'css/geoflickr_toolbar.css' ) );
+
+			wp_enqueue_script('thickbox');
+
+			// thickbox is left out of the dependencies: a theme that removes it would otherwise block this script too.
+			// Before WordPress 6.3, the last argument only means "load in the footer"
+			wp_enqueue_script(
+				'geoflickr_flickrToolbarJs',
+				plugin_dir_url( __FILE__ ) . 'js/geoflickr_toolbar.js',
+				array('jquery'),
+				geoflickr_file_version( 'js/geoflickr_toolbar.js' ),
+				array( 'strategy' => 'defer', 'in_footer' => true )
+			);
+
+			wp_localize_script( 'geoflickr_flickrToolbarJs', 'geoflickr_vars', array(
+				'geoflickrexcludedclasses' => get_option('geoflickr_excludedclasses', ''),
+				'geoflickrrequiredclasses' => get_option('geoflickr_requiredclasses', ''),
+				'geoflickrverticaloffset' => get_option('geoflickr_verticaloffset', ''),
+				'geoflickrplugindirurl' => plugin_dir_url( __FILE__ )
+			) );
 	}
-
-
-	add_action('wp_enqueue_scripts','geoflickr_load_styles');
-	add_action('wp_enqueue_scripts','geoflickr_load_scripts');
+	// Before priority 20, when WordPress prints the scripts and styles of the footer
+	add_action( 'wp_footer', 'geoflickr_load_toolbar', 1 );
 
 
 	function geoflickr_register_query_vars( $vars ) {
@@ -81,24 +128,67 @@
 
 
 	function geoflickr_load_map( $template ) {
-		$geoflickr_id = get_query_var( 'geoflickr_id' );
-		if ('' != $geoflickr_id) {
+		if ( '' != get_query_var( 'geoflickr_id' ) ) {
+			// 99: after the styles and scripts of the theme and the other plugins
+			add_action( 'wp_enqueue_scripts', 'geoflickr_load_mapcss', 99 );
+			add_action( 'wp_enqueue_scripts', 'geoflickr_load_mapjs', 99 );
+			// Keep search engines from indexing the popup as a page of its own
+			add_filter( 'wp_robots', 'wp_robots_no_robots' );
 			$template = dirname( __FILE__ ) . '/map.php';
 		}
 		return $template;
 	}
-	add_filter( 'single_template', 'geoflickr_load_map');
-	add_filter( 'page_template', 'geoflickr_load_map');
+	// template_include runs for every kind of page (posts, home, categories, search...), whereas
+	// single_template and page_template left the popup showing the normal page everywhere else.
+	// Late priority, so that a theme or plugin choosing its own template doesn't replace the map.
+	add_filter( 'template_include', 'geoflickr_load_map', 99 );
+
+
+	// Thickbox leaves a "&" at the end of the popup's address, which WordPress would remove with a
+	// redirect: the page would load twice before the map shows
+	function geoflickr_no_redirect( $redirect_url ) {
+		return '' != get_query_var( 'geoflickr_id' ) ? false : $redirect_url;
+	}
+	add_filter( 'redirect_canonical', 'geoflickr_no_redirect' );
+
+
+	function geoflickr_load_mapcss() {
+		// Remove the styles that may conflict with the blank template
+		wp_styles()->queue = array();
+		wp_enqueue_style( 'geoflickr_flickrMapCss', plugin_dir_url( __FILE__ ) . 'css/geoflickr_map.css', array(), geoflickr_file_version( 'css/geoflickr_map.css' ) );
+	}
+
+
+	function geoflickr_load_mapjs() {
+		wp_enqueue_script( 'geoflickr_flickrMapJs', plugin_dir_url( __FILE__ ) . 'js/geoflickr_map.js', array('jquery'), geoflickr_file_version( 'js/geoflickr_map.js' ), false );
+		wp_localize_script( 'geoflickr_flickrMapJs', 'geoflickr_map_vars', array(
+			'flickr_api_key' => get_option( 'geoflickr_flickrapikey', '' ),
+			'flickr_id' => geoflickr_get_photo_id()
+		) );
+
+		// Google Maps depends on geoflickr_map.js, which defines the callback it runs once loaded
+		$google_js_url = 'https://maps.googleapis.com/maps/api/js';
+		$google_api_key = get_option( 'geoflickr_googleapikey', '' );
+		if ( $google_api_key ) {
+			$google_js_url .= '?key=' . rawurlencode( $google_api_key ) . '&callback=geoflickr_hideloader';
+		}
+		wp_enqueue_script( 'geoflickr_googlemaps', $google_js_url, array('geoflickr_flickrMapJs'), GEOFLICKR_VERSION, false );
+	}
 
         //Functions for settings page
 
 	function geoflickr_admininit(){
-		register_setting( 'geoflickr_plugin_options', 'geoflickr_flickrapikey');
-		register_setting( 'geoflickr_plugin_options', 'geoflickr_googleapikey');
-		register_setting( 'geoflickr_plugin_options', 'geoflickr_excludedclasses');
-		register_setting( 'geoflickr_plugin_options', 'geoflickr_requiredclasses');
-		register_setting( 'geoflickr_plugin_options', 'geoflickr_verticaloffset');
+		register_setting( 'geoflickr_plugin_options', 'geoflickr_flickrapikey', array( 'type' => 'string', 'sanitize_callback' => 'sanitize_text_field' ) );
+		register_setting( 'geoflickr_plugin_options', 'geoflickr_googleapikey', array( 'type' => 'string', 'sanitize_callback' => 'sanitize_text_field' ) );
+		register_setting( 'geoflickr_plugin_options', 'geoflickr_excludedclasses', array( 'type' => 'string', 'sanitize_callback' => 'sanitize_text_field' ) );
+		register_setting( 'geoflickr_plugin_options', 'geoflickr_requiredclasses', array( 'type' => 'string', 'sanitize_callback' => 'sanitize_text_field' ) );
+		register_setting( 'geoflickr_plugin_options', 'geoflickr_verticaloffset', array( 'type' => 'string', 'sanitize_callback' => 'geoflickr_sanitize_offset' ) );
 
+	}
+
+	// The offset can be negative, or left blank
+	function geoflickr_sanitize_offset( $value ) {
+		return is_numeric( $value ) ? (string) (int) $value : '';
 	}
 
 
@@ -120,7 +210,7 @@
 		<div class="icon32" id="icon-options-general"><br></div>
 		<h2>GeoFlickr by <a href="https://github.com/jbd7/geoFlickr/" target="_blank">jbd7</a></h2>
 		<hr>
-		<p>GeoFlickr is aimed at Flickr photographers who are also WordPress bloggers, and who geotag their photos on Flickr.<br>
+		<p>GeoFlickr is aimed at Flickr photographers who are also WordPress bloggers, and who geotag their photos on Flickr.</p>
 		<hr>
 			<form method="post" action="options.php">
 				<?php settings_fields('geoflickr_plugin_options'); ?>
@@ -139,7 +229,7 @@
 					<tr>
 						<th scope="row"></th>
 						<td>
-						Enter your Flickr API key which you can find on the <a href="https://www.flickr.com/services/apps/" target="_blank">Flickr API page</a>.<br>If you don't have one yet, you can request an API key from the <a href='http://www.flickr.com/services/apps/create/apply/' target="_blank">Flickr App Garden</a>. It's free for non-commercial websites and takes a minute to obtain.
+						Enter your Flickr API key which you can find on the <a href="https://www.flickr.com/services/apps/" target="_blank">Flickr API page</a>.<br>If you don't have one yet, you can request an API key from the <a href='https://www.flickr.com/services/apps/create/apply/' target="_blank">Flickr App Garden</a>. It's free for non-commercial websites and takes a minute to obtain.
 						</td>
 					</tr>
 					<tr>
@@ -209,7 +299,7 @@
 
 	function geoflickr_plugin_action_links( $links, $file ) {
 		if ( $file == plugin_basename( __FILE__ ) ) {
-			$geoflickr_posk_links = '<a href="' . get_admin_url() . 'options-general.php?page=geoflickr_options">' . __('Settings', 'geoflickr') . '</a>';
+			$geoflickr_posk_links = '<a href="' . esc_url( admin_url( 'options-general.php?page=geoflickr_options' ) ) . '">' . esc_html__('Settings', 'geoflickr') . '</a>';
 
 			// make the 'Settings' link appear first
 			array_unshift( $links, $geoflickr_posk_links );
@@ -225,8 +315,8 @@
 
 	function geoflickr_plugin_row_meta( $links, $file ) {
 		if ( $file == plugin_basename( __FILE__ ) ) {
-			$geoflickr_pluginpage_link = '<a target="_blank" href="https://wordpress.org/plugins/geoflickr/">'.__('Visit plugin site', 'geoflickr').'</a>';
-			$geoflickr_donate_link = '<a target="_blank" href="https://www.buymeacoffee.com/jbd7">'.__('Donate', 'geoflickr').'</a>';
+			$geoflickr_pluginpage_link = '<a target="_blank" href="https://wordpress.org/plugins/geoflickr/">'.esc_html__('Visit plugin site', 'geoflickr').'</a>';
+			$geoflickr_donate_link = '<a target="_blank" href="https://www.buymeacoffee.com/jbd7">'.esc_html__('Donate', 'geoflickr').'</a>';
 			array_push( $links, $geoflickr_pluginpage_link );
 			array_push( $links, $geoflickr_donate_link );
 		}

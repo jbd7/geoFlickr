@@ -1,4 +1,5 @@
-$j = jQuery.noConflict();
+// Wrapped in a function, so that these names can't clash with those of other scripts
+(function ($j) {
 
 // Regular expression with the pattern of Flickr images
 const re = new RegExp('<img.+src=[\'"].*flickr.com\/.*\/([^\'"]+?)_.*([^(_s|_t|_m)])\.jpg[\'"].*>', 'i');
@@ -26,35 +27,33 @@ $j(document).ready(geoflickr_findimages);
 			geoflickr_findimages();
 		}, 1001);
 
-	}, false);
+	}, { passive: true });
+
+
+// Turns a space-separated list of classes into an array
+function geoflickr_split_classes(classes) {
+	return (classes || '').split(' ').filter(Boolean);
+}
 
 
 function geoflickr_findimages() {
 
-    toolbar_div = $j("<div class='geoflickr_flickr-toolbar'></div>");
-    $j('body').append(toolbar_div);
+	// This function runs again each time scrolling stops: create the toolbar only once
+	if (!toolbar_div) {
+		toolbar_div = $j("<div class='geoflickr_flickr-toolbar'></div>");
+		$j('body').append(toolbar_div);
 
-	// Fetches excluded classes, set in the plugin settings, from wordpress options
-	let excluded_classes;
-	if (typeof geoflickr_vars.geoflickrexcludedclasses !== "undefined") {
-		excluded_classes = geoflickr_vars.geoflickrexcludedclasses.split(' ')
-								  .concat(' nogeoflickr')
-								  .map(className => className.trim())
-								  .filter(Boolean);
-	} else {
-		excluded_classes = 'nogeoflickr';
+		//Prevent the toolbar flickr when hovered upon
+		toolbar_div.on('mouseenter', function () {
+			$j(this).show();
+		}).on('mouseleave', function () {
+			$j(this).hide();
+		});
 	}
-	
-	
-	// Fetches required classes, set in the plugin settings, from wordpress options
-	let required_classes;
-	if (typeof geoflickr_vars.geoflickrrequiredclasses !== "undefined") {
-		required_classes = geoflickr_vars.geoflickrrequiredclasses.split(' ')
-								  .map(className => className.trim())
-								  .filter(Boolean);
-	} else {
-		required_classes = '';
-	}
+
+	// Classes set in the plugin settings
+	const excluded_classes = geoflickr_split_classes(geoflickr_vars.geoflickrexcludedclasses).concat('nogeoflickr');
+	const required_classes = geoflickr_split_classes(geoflickr_vars.geoflickrrequiredclasses);
 
 	// console.log("GeoFlickrDebug: Excluded classes: " + excluded_classes);
 	// console.log("GeoFlickrDebug: Required classes: " + required_classes);
@@ -68,7 +67,7 @@ function geoflickr_findimages() {
 	// console.log(flickr_images);
 
 	// If there is one or more required class, we only fetch these
-	if (required_classes && required_classes.length > 0) {
+	if (required_classes.length > 0) {
 	  flickr_images = flickr_images.filter(function() {
 		const $this = $j(this);
 		const $parentFigure = $this.closest("figure");
@@ -95,16 +94,22 @@ function geoflickr_findimages() {
 	// Iterates through found images and add the toolbar
     $j(filtered_images).each(function () {
 
-        $j(this).hover(function () {
-            img_html = $j('<div>').append($j(this).clone()).remove().html()
-            matches = re.exec(img_html);
+        // Skip images handled by an earlier run, so that only newly loaded ones are added
+        if ($j(this).data('geoflickr_ready')) {
+            return;
+        }
+        $j(this).data('geoflickr_ready', true);
+
+        $j(this).on('mouseenter', function () {
+            const img_html = $j('<div>').append($j(this).clone()).remove().html();
+            const matches = re.exec(img_html);
             if (matches) {
                 geoflickr_show_toolbar(matches[1], $j(this).offset());
             }
-        }, function () {
-            $j('.geoflickr_flickr-toolbar').hide();
-        })
-    })
+        }).on('mouseleave', function () {
+            toolbar_div.hide();
+        });
+    });
 		
 }
 
@@ -130,25 +135,27 @@ function geoflickr_show_toolbar(flickr_id, image_offset) {
 
 	// console.log(("GeoFlickrDebug: window.innerWidth = " + window.innerWidth);
 	
-	let iframeWidth = 600; // Set the default width for desktop devices
-	if (window.innerWidth <= 640 && window.innerWidth > 50) {
-	  iframeWidth = window.innerWidth - 40; // Adjust the width for mobile devices
-	}
+	// 600 on desktop, less on narrow screens: Thickbox adds 30px, and the popup's CSS limits it to 90% of the
+	// page width. Rounded down, because a map can't fill a popup whose width is not a whole number.
+	const iframeWidth = Math.min(600, Math.floor(document.documentElement.clientWidth * 0.9) - 30);
 	// TB width will have 29px added, height have 12 px added.
-    const toolbar_html = "<a href='?geoflickr_id=" + flickr_id + "&_wpnonce=" + geoflickr_vars.nonce + "&TB_iframe=true&height=400&width=" + iframeWidth + " ' class='thickbox' ><img title='Location' alt='Location' src='" + geoflickr_vars.geoflickrplugindirurl + "images/red_marker16.png' ></a>"
+	// Built as elements rather than as an HTML string, so that the image address can't inject code
+    const toolbar_link = $j('<a>', {
+        'class': 'thickbox',
+        href: '?geoflickr_id=' + encodeURIComponent(flickr_id) + '&TB_iframe=true&height=400&width=' + iframeWidth
+    }).append($j('<img>', {
+        title: 'Location',
+        alt: 'Location',
+        src: geoflickr_vars.geoflickrplugindirurl + 'images/red_marker16.png'
+    }));
 
-    $j(toolbar_div).html(toolbar_html).css({
+    toolbar_div.empty().append(toolbar_link).css({
         left: toolbar_left + 'px',
         top: toolbar_top + 'px'
     });
 
-    $j(toolbar_div).show();
-
-    //Prevent the toolbar flickr when hovered upon
-    $j(toolbar_div).hover(function () {
-        $j(this).show()
-    }, function () {
-        $j(this).hide()
-    });
+    toolbar_div.show();
 
 }
+
+})(jQuery);

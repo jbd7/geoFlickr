@@ -5,9 +5,10 @@
 	background-origin:padding-box;
 	-moz-background-origin:padding-box;
 	background:rgba(238, 238, 238, 0.0) none repeat scroll 0 0;
-	border:0px solid #EEEEEE;
-	padding:2px;
-	cursor:pointer;
+	border:0;
+	padding:0;
+	/* Makes room for the link's border, so that the pin itself doesn't move */
+	margin:-1px 0 0 -1px;
 	display:none;
 	overflow:hidden;
 	position:absolute;
@@ -15,8 +16,26 @@
 }
 
 
-.geoflickr_flickr-toolbar img {	
+/* The link fills the whole square, border included, so that a click anywhere in it opens the map.
+   The border is always there, only its color changes: the pin doesn't move under the mouse. */
+.geoflickr_flickr-toolbar a {
+	display: block;
+	box-sizing: content-box;
+	margin: 0;
+	padding: 2px;
+	border: 1px solid transparent;
+	cursor: pointer;
+}
+
+.geoflickr_flickr-toolbar img {
+	display: block;
+	margin: 0;
 	padding: 1px;
+}
+
+/* Inside the square, because the toolbar hides what is drawn outside of it */
+.geoflickr_flickr-toolbar a:focus-visible {
+	outline-offset: -2px;
 }
 
 .geoflickr_flickr-toolbar a {	
@@ -28,8 +47,8 @@
 	color: #AAAAAA;
 }
  
-div.geoflickr_flickr-toolbar:hover {
-	border:1px solid #EEEEEE;
+div.geoflickr_flickr-toolbar:hover a {
+	border-color: #EEEEEE;
 }
 div#TB_title {
 	background-color:#101010!important; height:27px;
@@ -52,4 +71,30 @@ div#TB_window {
 div#TB_iframeContent {
     max-width: 100%;
     box-sizing: border-box;
+}
+
+/* Map popup only, other Thickbox popups keep their own look */
+
+/* Same dark color behind the title, the frame and the map: a white window would flash before the map
+   is drawn, and show as thin white lines where a zoomed page rounds sizes to different pixels.
+   Centered with margins, because a transform can place the box between two pixels, which blurs its edges. */
+div#TB_window:has(#TB_iframeContent[src*="geoflickr_id="]) {
+	background-color: #101010;
+	top: 0;
+	right: 0;
+	bottom: 0;
+	left: 0;
+	height: fit-content;
+	margin: auto !important;
+	transform: none;
+}
+
+div#TB_window:has(#TB_iframeContent[src*="geoflickr_id="]) #TB_title {
+	border-bottom: 0;
+}
+
+/* Thickbox makes the frame 1px narrower than its window, and leaves a gap under it for text */
+#TB_iframeContent[src*="geoflickr_id="] {
+	display: block;
+	width: 100% !important;
 }
