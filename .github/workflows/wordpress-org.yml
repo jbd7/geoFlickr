@@ -31,7 +31,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Check that the version numbers match
+      - name: Check the version numbers and the files to publish
         id: version
         run: .github/scripts/check-version.sh
         env:

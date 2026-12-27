@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
-# Stop a release when the version numbers disagree.
+# Stop a release when the version numbers disagree, the version is not higher than the
+# public one, or the files mention the tools used to write them.
 #
 # WordPress.org serves the version named in "Stable tag", while sites compare the
 # plugin's "Version" header to decide whether to update. If the two differ, users
 # get no update, or are offered the same update again and again.
 #
-# Expects: SLUG, PLUGIN_DIR, MAIN_FILE
+# Expects: SLUG, PLUGIN_DIR, ASSETS_DIR, MAIN_FILE
 # Optional: VERSION_CONSTANT (PHP constant holding the version), RELEASE_TAG (set for a release)
 set -euo pipefail
 
@@ -43,6 +44,32 @@ if [[ -n ${VERSION_CONSTANT:-} ]]; then
 fi
 
 grep -qE "^= ${version//./\\.}[ =]" "$readme" || fail "readme.txt has no changelog entry for $version."
+
+# Everything sent to WordPress.org: file names, text, and text inside images (-a).
+# The svn commit message needs no check: the deploy action always writes
+# "Update to version <number> from GitHub".
+words='claude|anthropic|\[[0-9]{6}\]\[cc\]'
+mentions=$( { grep -rliaE "$words" "$PLUGIN_DIR" "$ASSETS_DIR" || [[ $? == 1 ]]; find "$PLUGIN_DIR" "$ASSETS_DIR" | { grep -iE "$words" || [[ $? == 1 ]]; }; } | sort -u)
+if [[ -n $mentions ]]; then
+	while IFS= read -r file; do fail "Mentions an AI tool, which must not reach WordPress.org: $file"; done <<< "$mentions"
+fi
+
+# WordPress compares versions part by part, so 1.5 is OLDER than 1.41 (5 is less than 41)
+# and sites would never be offered it. Work in progress may still have the public version.
+info=$(curl -sS --retry 3 "https://api.wordpress.org/plugins/info/1.0/$SLUG.json")
+public=$(php -r '
+	$info = json_decode( stream_get_contents( STDIN ), true );
+	if ( isset( $info["version"] ) ) { echo $info["version"]; }
+	elseif ( ( $info["error"] ?? "" ) === "Plugin not found." ) { echo "none"; }
+' <<< "$info")
+echo "Public version on WordPress.org: ${public:-unknown}"
+if [[ -z $public ]]; then
+	fail "Could not read the public version from WordPress.org."
+elif [[ $public != none ]]; then
+	[[ -n ${RELEASE_TAG:-} ]] && operator='>' || operator='>='
+	php -r 'exit( version_compare( $argv[1], $argv[2], $argv[3] ) ? 0 : 1 );' -- "$version" "$public" "$operator" ||
+		fail "Version $version is not higher than the public version $public, so sites would not be offered it."
+fi
 
 if [[ -n ${RELEASE_TAG:-} ]]; then
 	echo "Git tag: $RELEASE_TAG"
