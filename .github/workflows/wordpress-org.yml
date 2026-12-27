@@ -1,6 +1,6 @@
 # Publishes the plugin to WordPress.org when a GitHub release is published.
 #
-# Pull requests and manual runs only do the checks and a dry run.
+# Pull requests and manual runs only do the checks, including Plugin Check, and a dry run.
 # A release does the same, then waits for approval before anything is sent.
 name: WordPress.org
 
@@ -63,9 +63,23 @@ jobs:
             echo "A = added, M = modified, D = deleted, + = copied with its history"
           } >> "$GITHUB_STEP_SUMMARY"
 
+  plugin-check:
+    name: Plugin Check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # WordPress.org's own checks. Errors stop the release, warnings are only listed:
+      # some of them, such as "script loaded on all pages", can be a deliberate choice.
+      - uses: WordPress/plugin-check-action@10857da14b6c2246d15402b3e69f777edcf8c12e # v1.1.9
+        with:
+          build-dir: geoflickr
+
   publish:
     name: Publish to WordPress.org
-    needs: check
+    needs: [check, plugin-check]
     if: github.event_name == 'release'
     runs-on: ubuntu-latest
     # This environment holds the svn login and asks for approval before the job starts.
