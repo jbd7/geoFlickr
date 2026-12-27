@@ -2,7 +2,7 @@
 Contributors: jbd7
 Tags: flickr, map, geotagged, gps, geolocation
 Tested up to: 7.2
-Stable tag: 1.42
+Stable tag: 1.50
 License: GPL-3.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 Donate link: https://www.buymeacoffee.com/jbd7
@@ -79,7 +79,7 @@ Thanks to [tariquesani](http://www.sanisoft.com/ "tarique sani website") who dev
 
 == Changelog ==
 
-= 1.42 (20261227) =
+= 1.50 (20261227) =
 * Tested with Wordpress 7.2
 * Fixed the popup showing the normal page instead of the map on the home, category, tag, archive and search pages
 * The whole square around the pin opens the map, not only the pin itself

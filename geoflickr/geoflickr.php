@@ -8,7 +8,7 @@
 	 * Author URI: https://github.com/jbd7
 	 * License: GPL-3.0-or-later
 	 * License URI: https://www.gnu.org/licenses/gpl-3.0.html
-	 * Version: 1.42
+	 * Version: 1.50
 	 * Requires at least: 5.0
 	 * Requires PHP: 5.3
 	 * Text Domain: geoflickr
@@ -33,7 +33,7 @@
 	# error_reporting(E_ALL);
 	# ini_set("display_errors", 1);
 
-	define('GEOFLICKR_VERSION', '1.42'); // Use this constant wherever versioning is needed
+	define('GEOFLICKR_VERSION', '1.50'); // Use this constant wherever versioning is needed
 
 	add_action('admin_menu', 'geoflickr_config_page');
 	add_action('admin_init', 'geoflickr_admininit' );
