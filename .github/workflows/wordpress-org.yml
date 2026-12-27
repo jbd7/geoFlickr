@@ -1,0 +1,85 @@
+# Publishes the plugin to WordPress.org when a GitHub release is published.
+#
+# Pull requests and manual runs only do the checks and a dry run.
+# A release does the same, then waits for approval before anything is sent.
+name: WordPress.org
+
+on:
+  pull_request:
+  workflow_dispatch:
+  release:
+    # "released" leaves out pre-releases, which must not reach users.
+    types: [released]
+
+permissions:
+  contents: read
+
+env:
+  SLUG: geoflickr
+  # Only this folder is installed on users' sites (svn trunk).
+  BUILD_DIR: geoflickr
+  # Banners, icons and screenshots of the directory page (svn assets).
+  ASSETS_DIR: assets
+
+jobs:
+  check:
+    name: Check versions and dry run
+    runs-on: ubuntu-latest
+    steps:
+      # Actions are pinned to a commit: a tag can be moved to other code later.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check that the version numbers match
+        id: version
+        run: .github/scripts/check-version.sh
+        env:
+          PLUGIN_DIR: geoflickr
+          MAIN_FILE: geoflickr.php
+          VERSION_CONSTANT: GEOFLICKR_VERSION
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+
+      - name: Dry run, nothing is sent
+        uses: 10up/action-wordpress-plugin-deploy@54bd289b8525fd23a5c365ec369185f2966529c2 # 2.3.0
+        with:
+          dry-run: true
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          # The action refuses empty values, even though a dry run never logs in.
+          SVN_USERNAME: dry-run
+          SVN_PASSWORD: dry-run
+
+      - name: List the changes
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          changes=$(svn status "$HOME/svn-$SLUG")
+          {
+            echo "### Version $VERSION: changes for WordPress.org"
+            echo '```'
+            echo "${changes:-Nothing to send: this version is already published.}"
+            echo '```'
+            echo "A = added, M = modified, D = deleted, + = copied with its history"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  publish:
+    name: Publish to WordPress.org
+    needs: check
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    # This environment holds the svn login and asks for approval before the job starts.
+    environment:
+      name: wordpress-org
+      url: https://wordpress.org/plugins/geoflickr/
+    concurrency: wordpress-org
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Send to WordPress.org
+        uses: 10up/action-wordpress-plugin-deploy@54bd289b8525fd23a5c365ec369185f2966529c2 # 2.3.0
+        env:
+          SVN_USERNAME: ${{ secrets.SVN_USERNAME }}
+          SVN_PASSWORD: ${{ secrets.SVN_PASSWORD }}
