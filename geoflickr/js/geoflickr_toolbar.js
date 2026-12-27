@@ -31,8 +31,18 @@ $j(document).ready(geoflickr_findimages);
 
 function geoflickr_findimages() {
 
-    toolbar_div = $j("<div class='geoflickr_flickr-toolbar'></div>");
-    $j('body').append(toolbar_div);
+	// This function runs again each time scrolling stops: create the toolbar only once
+	if (!toolbar_div) {
+		toolbar_div = $j("<div class='geoflickr_flickr-toolbar'></div>");
+		$j('body').append(toolbar_div);
+
+		//Prevent the toolbar flickr when hovered upon
+		toolbar_div.hover(function () {
+			$j(this).show()
+		}, function () {
+			$j(this).hide()
+		});
+	}
 
 	// Fetches excluded classes, set in the plugin settings, from wordpress options
 	let excluded_classes;
@@ -95,6 +105,12 @@ function geoflickr_findimages() {
 	// Iterates through found images and add the toolbar
     $j(filtered_images).each(function () {
 
+        // Skip images handled by an earlier run, so that only newly loaded ones are added
+        if ($j(this).data('geoflickr_ready')) {
+            return;
+        }
+        $j(this).data('geoflickr_ready', true);
+
         $j(this).hover(function () {
             img_html = $j('<div>').append($j(this).clone()).remove().html()
             matches = re.exec(img_html);
@@ -143,12 +159,5 @@ function geoflickr_show_toolbar(flickr_id, image_offset) {
     });
 
     $j(toolbar_div).show();
-
-    //Prevent the toolbar flickr when hovered upon
-    $j(toolbar_div).hover(function () {
-        $j(this).show()
-    }, function () {
-        $j(this).hide()
-    });
 
 }

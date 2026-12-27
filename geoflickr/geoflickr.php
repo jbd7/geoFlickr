@@ -87,8 +87,10 @@
 		}
 		return $template;
 	}
-	add_filter( 'single_template', 'geoflickr_load_map');
-	add_filter( 'page_template', 'geoflickr_load_map');
+	// template_include runs for every kind of page (posts, home, categories, search...), whereas
+	// single_template and page_template left the popup showing the normal page everywhere else.
+	// Late priority, so that a theme or plugin choosing its own template doesn't replace the map.
+	add_filter( 'template_include', 'geoflickr_load_map', 99 );
 
         //Functions for settings page
 
