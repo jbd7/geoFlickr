@@ -5,9 +5,10 @@
 	background-origin:padding-box;
 	-moz-background-origin:padding-box;
 	background:rgba(238, 238, 238, 0.0) none repeat scroll 0 0;
-	border:0px solid #EEEEEE;
-	padding:2px;
-	cursor:pointer;
+	border:0;
+	padding:0;
+	/* Makes room for the link's border, so that the pin itself doesn't move */
+	margin:-1px 0 0 -1px;
 	display:none;
 	overflow:hidden;
 	position:absolute;
@@ -15,8 +16,26 @@
 }
 
 
-.geoflickr_flickr-toolbar img {	
+/* The link fills the whole square, border included, so that a click anywhere in it opens the map.
+   The border is always there, only its color changes: the pin doesn't move under the mouse. */
+.geoflickr_flickr-toolbar a {
+	display: block;
+	box-sizing: content-box;
+	margin: 0;
+	padding: 2px;
+	border: 1px solid transparent;
+	cursor: pointer;
+}
+
+.geoflickr_flickr-toolbar img {
+	display: block;
+	margin: 0;
 	padding: 1px;
+}
+
+/* Inside the square, because the toolbar hides what is drawn outside of it */
+.geoflickr_flickr-toolbar a:focus-visible {
+	outline-offset: -2px;
 }
 
 .geoflickr_flickr-toolbar a {	
@@ -28,8 +47,8 @@
 	color: #AAAAAA;
 }
  
-div.geoflickr_flickr-toolbar:hover {
-	border:1px solid #EEEEEE;
+div.geoflickr_flickr-toolbar:hover a {
+	border-color: #EEEEEE;
 }
 div#TB_title {
 	background-color:#101010!important; height:27px;
