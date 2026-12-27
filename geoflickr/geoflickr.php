@@ -54,11 +54,12 @@
 
 			wp_enqueue_script('thickbox');
 
+			// thickbox is left out of the dependencies: a theme that removes it would otherwise block this script too.
 			// Before WordPress 6.3, the last argument only means "load in the footer"
 			wp_enqueue_script(
 				'geoflickr_flickrToolbarJs',
 				plugin_dir_url( __FILE__ ) . 'js/geoflickr_toolbar.js',
-				array('jquery', 'thickbox'),
+				array('jquery'),
 				GEOFLICKR_VERSION,
 				array( 'strategy' => 'defer', 'in_footer' => true )
 			);
