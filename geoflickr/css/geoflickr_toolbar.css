@@ -53,3 +53,29 @@ div#TB_iframeContent {
     max-width: 100%;
     box-sizing: border-box;
 }
+
+/* Map popup only, other Thickbox popups keep their own look */
+
+/* Same dark color behind the title, the frame and the map: a white window would flash before the map
+   is drawn, and show as thin white lines where a zoomed page rounds sizes to different pixels.
+   Centered with margins, because a transform can place the box between two pixels, which blurs its edges. */
+div#TB_window:has(#TB_iframeContent[src*="geoflickr_id="]) {
+	background-color: #101010;
+	top: 0;
+	right: 0;
+	bottom: 0;
+	left: 0;
+	height: fit-content;
+	margin: auto !important;
+	transform: none;
+}
+
+div#TB_window:has(#TB_iframeContent[src*="geoflickr_id="]) #TB_title {
+	border-bottom: 0;
+}
+
+/* Thickbox makes the frame 1px narrower than its window, and leaves a gap under it for text */
+#TB_iframeContent[src*="geoflickr_id="] {
+	display: block;
+	width: 100% !important;
+}

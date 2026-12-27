@@ -5,26 +5,18 @@ function geoflickr_hideloader() {
 
 (function ($) {
 
+	// Same dark color as the popup, see geoflickr_map.css
+	var BACKGROUND = '#101010';
+	var ZOOM = 13;
+
 	window.addEventListener('load', function () {
-		// Adapts the map to smaller screens
-		var parentWidth = window.parent.innerWidth;
-		var mapWidth = (parentWidth <= 640 && parentWidth > 50) ? parentWidth - 40 + 28 - 46 : 628;
-		$('#geoflickr_map').css({ width: mapWidth + 'px', height: '412px' });
-
-		// Prevents the thickbox from showing scrollbars while the map is loading
-		var popup = window.parent.document.getElementById('TB_iframeContent');
-		if (popup) {
-			popup.setAttribute('scrolling', 'no');
-		}
-
 		geoflickr_init(geoflickr_map_vars.flickr_api_key, geoflickr_map_vars.flickr_id);
-
-		$('#loader').hide();
 	});
 
 	// Shows an error in place of the map. "details" holds text strings and DOM elements:
 	// strings are added as text, so that nothing coming from Flickr can run as HTML.
 	function show_error(details) {
+		$('#loader').hide();
 		$('#geoflickr_map').empty().append(
 			$('<h2>').css('color', 'grey').text('Could not load map'),
 			$('<p>').css('color', 'grey').append($.map(details, function (detail) {
@@ -77,10 +69,26 @@ function geoflickr_hideloader() {
 
 			var latlng = new google.maps.LatLng(geodata.photo.location.latitude, geodata.photo.location.longitude);
 			var map = new google.maps.Map(document.getElementById('geoflickr_map'), {
-				zoom: 13,
+				zoom: ZOOM,
 				center: latlng,
+				backgroundColor: BACKGROUND,
 				mapTypeId: google.maps.MapTypeId.HYBRID
 			});
+			// Keep the loading wheel until the map is drawn. The delay covers a map that never finishes loading.
+			function hide_loader() {
+				$('#loader').hide();
+			}
+			google.maps.event.addListenerOnce(map, 'tilesloaded', hide_loader);
+			setTimeout(hide_loader, 5000);
+
+			// Some places, such as the open sea, have no satellite images this close:
+			// zoom out to the closest ones available, instead of showing an empty map
+			new google.maps.MaxZoomService().getMaxZoomAtLatLng(latlng, function (result) {
+				if (result.status === 'OK' && result.zoom < ZOOM) {
+					map.setZoom(result.zoom);
+				}
+			});
+
 			var infowindow = new google.maps.InfoWindow({
 				content: get_description(geodata.photo.location)
 			});
@@ -92,6 +100,8 @@ function geoflickr_hideloader() {
 			marker.addListener('click', function () {
 				infowindow.open(map, marker);
 			});
+		}).fail(function () {
+			show_error(['Flickr did not answer. Please try again later.']);
 		});
 	}
 

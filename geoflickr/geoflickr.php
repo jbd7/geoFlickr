@@ -136,6 +136,14 @@
 	add_filter( 'template_include', 'geoflickr_load_map', 99 );
 
 
+	// Thickbox leaves a "&" at the end of the popup's address, which WordPress would remove with a
+	// redirect: the page would load twice before the map shows
+	function geoflickr_no_redirect( $redirect_url ) {
+		return '' != get_query_var( 'geoflickr_id' ) ? false : $redirect_url;
+	}
+	add_filter( 'redirect_canonical', 'geoflickr_no_redirect' );
+
+
 	function geoflickr_load_mapcss() {
 		// Remove the styles that may conflict with the blank template
 		wp_styles()->queue = array();
