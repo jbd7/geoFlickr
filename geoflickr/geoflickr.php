@@ -155,24 +155,27 @@
 	function geoflickr_load_mapcss() {
 		// Remove the styles that may conflict with the blank template
 		wp_styles()->queue = array();
-		wp_enqueue_style( 'geoflickr_flickrMapCss', plugin_dir_url( __FILE__ ) . 'css/geoflickr_map.css', array(), geoflickr_file_version( 'css/geoflickr_map.css' ) );
+		wp_enqueue_style( 'geoflickr_flickrMapCss', plugin_dir_url( __FILE__ ) . 'css/geoflickr_popup.css', array(), geoflickr_file_version( 'css/geoflickr_popup.css' ) );
 	}
 
 
 	function geoflickr_load_mapjs() {
-		wp_enqueue_script( 'geoflickr_flickrMapJs', plugin_dir_url( __FILE__ ) . 'js/geoflickr_map.js', array('jquery'), geoflickr_file_version( 'js/geoflickr_map.js' ), false );
+		wp_enqueue_script( 'geoflickr_flickrMapJs', plugin_dir_url( __FILE__ ) . 'js/geoflickr_popup.js', array('jquery'), geoflickr_file_version( 'js/geoflickr_popup.js' ), false );
 		wp_localize_script( 'geoflickr_flickrMapJs', 'geoflickr_map_vars', array(
 			'flickr_api_key' => get_option( 'geoflickr_flickrapikey', '' ),
 			'flickr_id' => geoflickr_get_photo_id()
 		) );
 
-		// Google Maps depends on geoflickr_map.js, which defines the callback it runs once loaded
 		$google_js_url = 'https://maps.googleapis.com/maps/api/js';
 		$google_api_key = get_option( 'geoflickr_googleapikey', '' );
 		if ( $google_api_key ) {
 			$google_js_url .= '?key=' . rawurlencode( $google_api_key ) . '&callback=geoflickr_hideloader';
 		}
 		wp_enqueue_script( 'geoflickr_googlemaps', $google_js_url, array('geoflickr_flickrMapJs'), GEOFLICKR_VERSION, false );
+
+		// Google Maps requires a callback, but there is nothing to do in it: the map is drawn on window load.
+		// Written in the page, because caching plugins may run the scripts in another order.
+		wp_add_inline_script( 'geoflickr_googlemaps', 'function geoflickr_hideloader() {}', 'before' );
 	}
 
         //Functions for settings page

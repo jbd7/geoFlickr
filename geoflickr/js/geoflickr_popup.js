@@ -1,11 +1,6 @@
-// Callback required by the Google Maps API, runs when Google Maps is loaded.
-// Nothing to do here: the map is drawn on window load, below.
-function geoflickr_hideloader() {
-}
-
 (function ($) {
 
-	// Same dark color as the popup, see geoflickr_map.css
+	// Same dark color as the popup, see geoflickr_popup.css
 	var BACKGROUND = '#101010';
 	var ZOOM = 13;
 
