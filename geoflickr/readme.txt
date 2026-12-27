@@ -1,8 +1,8 @@
 === GeoFlickr ===
 Contributors: jbd7
 Tags: flickr, map, geotagged, gps, geolocation
-Tested up to: 6.7.1
-Stable tag: 1.41
+Tested up to: 7.2
+Stable tag: 1.42
 License: GPL-3.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 Donate link: https://www.buymeacoffee.com/jbd7
@@ -53,6 +53,20 @@ Any post or page of the Wordpress site, that contains a photo embedded from Flic
 
 The plugin automatically considers all posts and pages.
 
+== External services ==
+
+This plugin relies on two external services to find where a photo was taken and to show it on a map. Both are contacted by the visitor's browser, and only when the visitor clicks on the red balloon of a photo. As with any web request, they receive the visitor's IP address and browser details.
+
+= Flickr API =
+Returns the location of the photo. The browser sends the ID of the photo and the Flickr API key set in the plugin settings.
+[Flickr terms of use](https://www.flickr.com/help/terms), [Flickr API terms of use](https://www.flickr.com/help/terms/api), [Flickr privacy policy](https://www.flickr.com/help/privacy)
+
+= Google Maps =
+Displays the map. The browser sends the location to display and, if there is one in the plugin settings, the Google API key.
+[Google Maps terms of service](https://www.google.com/help/terms_maps/), [Google privacy policy](https://policies.google.com/privacy)
+
+Both API keys are visible to visitors in the source code of the map popup. Restrict your Google API key to your website in the Google Cloud console.
+
 == Thanks ==
 
 Thanks to [tariquesani](http://www.sanisoft.com/ "tarique sani website") who developped Flickr foto info up to v1.4, up to WP3.5.2, until 2014.
@@ -64,6 +78,14 @@ Thanks to [tariquesani](http://www.sanisoft.com/ "tarique sani website") who dev
 3. Thickbox popup containing the map where the photo was taken
 
 == Changelog ==
+
+= 1.42 (20261227) =
+* Tested with Wordpress 7.2
+* Fixed the popup showing the normal page instead of the map on the home, category, tag, archive and search pages
+* Fixed repeated work each time scrolling stops, which could slow down pages with many photos
+* Security: settings are sanitized when saved, data received from Flickr is never handled as HTML or as a script, and plugin files can't be opened directly
+* Search engines are asked not to index the map popup
+* Listed the external services used by the plugin in this readme
 
 = 1.41 (20241217) =
 * Tested with Wordpress 6.7.1
