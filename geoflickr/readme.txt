@@ -83,6 +83,7 @@ Thanks to [tariquesani](http://www.sanisoft.com/ "tarique sani website") who dev
 * Tested with Wordpress 7.2
 * Fixed the popup showing the normal page instead of the map on the home, category, tag, archive and search pages
 * Fixed repeated work each time scrolling stops, which could slow down pages with many photos
+* The script and styles of the balloon are only loaded on pages with Flickr photos. For photos written directly in a theme file, use the filter `geoflickr_load_toolbar`
 * Security: settings are sanitized when saved, data received from Flickr is never handled as HTML or as a script, and plugin files can't be opened directly
 * Search engines are asked not to index the map popup
 * Listed the external services used by the plugin in this readme

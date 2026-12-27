@@ -46,11 +46,47 @@
 	}
 
 
-	function geoflickr_load_scripts() {
+	// Remembers whether a part of the page contains Flickr photos, and returns that part unchanged.
+	// Called without argument, only tells whether some were found.
+	function geoflickr_watch_content( $html = null ) {
+		static $found = false;
+		if ( func_num_args() === 0 ) {
+			return $found;
+		}
+		if ( ! $found && is_string( $html ) && false !== stripos( $html, 'flickr' ) ) {
+			$found = true;
+		}
+		return $html;
+	}
+
+	// Late priority, to see the final HTML: posts and pages, blocks (including block themes and block widgets),
+	// shortcodes, widgets, featured images, and descriptions of categories and tags
+	foreach ( array( 'the_content', 'render_block', 'do_shortcode_tag', 'widget_text', 'widget_custom_html_content', 'post_thumbnail_html', 'term_description' ) as $geoflickr_hook ) {
+		add_filter( $geoflickr_hook, 'geoflickr_watch_content', PHP_INT_MAX );
+	}
+	unset( $geoflickr_hook );
+
+
+	// Runs at the end of the page, once its content is known, to load the balloon only where there are Flickr photos
+	function geoflickr_load_toolbar() {
 			// The map popup has its own scripts, see geoflickr_load_mapjs()
 			if ( '' != get_query_var( 'geoflickr_id' ) ) {
 				return;
 			}
+
+			/**
+			 * Filters whether the balloon is loaded on the current page.
+			 *
+			 * Return true for photos that the plugin can't see, for example written in a theme file.
+			 *
+			 * @param bool $load Whether Flickr photos were found in the page.
+			 */
+			if ( ! apply_filters( 'geoflickr_load_toolbar', geoflickr_watch_content() ) ) {
+				return;
+			}
+
+			wp_enqueue_style('thickbox');
+			wp_enqueue_style( 'geoflickr_flickrToolbarCss', plugin_dir_url( __FILE__ ) . 'css/geoflickr_toolbar.css', array(), GEOFLICKR_VERSION );
 
 			wp_enqueue_script('thickbox');
 
@@ -71,19 +107,8 @@
 				'geoflickrplugindirurl' => plugin_dir_url( __FILE__ )
 			) );
 	}
-
-
-
-	function geoflickr_load_styles() {
-			wp_enqueue_style('thickbox');
-			$geoflickr_flickrToolbarCss =  plugin_dir_url( __FILE__ ) . 'css/geoflickr_toolbar.css';
-			wp_register_style('geoflickr_flickrToolbarCss', $geoflickr_flickrToolbarCss, array(), GEOFLICKR_VERSION);
-			wp_enqueue_style( 'geoflickr_flickrToolbarCss');
-	}
-
-
-	add_action('wp_enqueue_scripts','geoflickr_load_styles');
-	add_action('wp_enqueue_scripts','geoflickr_load_scripts');
+	// Before priority 20, when WordPress prints the scripts and styles of the footer
+	add_action( 'wp_footer', 'geoflickr_load_toolbar', 1 );
 
 
 	function geoflickr_register_query_vars( $vars ) {
