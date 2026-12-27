@@ -39,6 +39,14 @@
 	add_action('admin_init', 'geoflickr_admininit' );
 
 
+	// Version added to the address of a script or stylesheet. It includes the time the file was changed:
+	// browsers can keep these files for days, and a page refresh doesn't renew those of the popup.
+	function geoflickr_file_version( $file ) {
+		$path = dirname( __FILE__ ) . '/' . $file;
+		return GEOFLICKR_VERSION . ( file_exists( $path ) ? '.' . filemtime( $path ) : '' );
+	}
+
+
 	// The Flickr photo ID in the address, digits only, or '' if there is none
 	function geoflickr_get_photo_id() {
 		$geoflickr_id = get_query_var( 'geoflickr_id' );
@@ -86,7 +94,7 @@
 			}
 
 			wp_enqueue_style('thickbox');
-			wp_enqueue_style( 'geoflickr_flickrToolbarCss', plugin_dir_url( __FILE__ ) . 'css/geoflickr_toolbar.css', array(), GEOFLICKR_VERSION );
+			wp_enqueue_style( 'geoflickr_flickrToolbarCss', plugin_dir_url( __FILE__ ) . 'css/geoflickr_toolbar.css', array(), geoflickr_file_version( 'css/geoflickr_toolbar.css' ) );
 
 			wp_enqueue_script('thickbox');
 
@@ -96,7 +104,7 @@
 				'geoflickr_flickrToolbarJs',
 				plugin_dir_url( __FILE__ ) . 'js/geoflickr_toolbar.js',
 				array('jquery'),
-				GEOFLICKR_VERSION,
+				geoflickr_file_version( 'js/geoflickr_toolbar.js' ),
 				array( 'strategy' => 'defer', 'in_footer' => true )
 			);
 
@@ -147,12 +155,12 @@
 	function geoflickr_load_mapcss() {
 		// Remove the styles that may conflict with the blank template
 		wp_styles()->queue = array();
-		wp_enqueue_style( 'geoflickr_flickrMapCss', plugin_dir_url( __FILE__ ) . 'css/geoflickr_map.css', array(), GEOFLICKR_VERSION );
+		wp_enqueue_style( 'geoflickr_flickrMapCss', plugin_dir_url( __FILE__ ) . 'css/geoflickr_map.css', array(), geoflickr_file_version( 'css/geoflickr_map.css' ) );
 	}
 
 
 	function geoflickr_load_mapjs() {
-		wp_enqueue_script( 'geoflickr_flickrMapJs', plugin_dir_url( __FILE__ ) . 'js/geoflickr_map.js', array('jquery'), GEOFLICKR_VERSION, false );
+		wp_enqueue_script( 'geoflickr_flickrMapJs', plugin_dir_url( __FILE__ ) . 'js/geoflickr_map.js', array('jquery'), geoflickr_file_version( 'js/geoflickr_map.js' ), false );
 		wp_localize_script( 'geoflickr_flickrMapJs', 'geoflickr_map_vars', array(
 			'flickr_api_key' => get_option( 'geoflickr_flickrapikey', '' ),
 			'flickr_id' => geoflickr_get_photo_id()

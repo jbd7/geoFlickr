@@ -135,10 +135,9 @@ function geoflickr_show_toolbar(flickr_id, image_offset) {
 
 	// console.log(("GeoFlickrDebug: window.innerWidth = " + window.innerWidth);
 	
-	let iframeWidth = 600; // Set the default width for desktop devices
-	if (window.innerWidth <= 640 && window.innerWidth > 50) {
-	  iframeWidth = window.innerWidth - 40; // Adjust the width for mobile devices
-	}
+	// 600 on desktop, less on narrow screens: Thickbox adds 30px, and the popup's CSS limits it to 90% of the
+	// page width. Rounded down, because a map can't fill a popup whose width is not a whole number.
+	const iframeWidth = Math.min(600, Math.floor(document.documentElement.clientWidth * 0.9) - 30);
 	// TB width will have 29px added, height have 12 px added.
 	// Built as elements rather than as an HTML string, so that the image address can't inject code
     const toolbar_link = $j('<a>', {
