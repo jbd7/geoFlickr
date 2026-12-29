@@ -114,24 +114,31 @@ function geoflickr_findimages() {
 }
 
 
-function geoflickr_show_toolbar(flickr_id, image_offset) {
-  /* Adjust balloon position if a toolbar takes up height space at the top of the webpage */
+// Thickbox adds the class "modal-open" to the page. WordPress styles, often loaded only for logged-in users,
+// then hide what overflows the body. In themes where <body> is only as tall as the window and <html> has the
+// scrollbar, that cuts the page to one screen, which sends the visitor back to its top.
+// Keep the overflow that the page had before the popup, until the popup is closed.
+function geoflickr_keep_scroll() {
+	const body = document.body;
+	const before = window.getComputedStyle(body);
+	const properties = ['overflow-x', 'overflow-y'].map(name => ({
+		name: name,
+		computed: before.getPropertyValue(name),
+		inline: body.style.getPropertyValue(name),
+		priority: body.style.getPropertyPriority(name)
+	}));
 
-  var adjustment = 0; 
-  if (document.getElementById('wprmenu_bar') != null) {
-            adjustment += document.getElementById('wprmenu_bar').offsetHeight;
-     }
-  if (document.getElementById('wpadminbar') != null) {
-            adjustment += document.getElementById('wpadminbar').offsetHeight;
-     }
-  if (geoflickr_vars.geoflickrverticaloffset != null && parseInt(geoflickr_vars.geoflickrverticaloffset)) {
-            adjustment += parseInt(geoflickr_vars.geoflickrverticaloffset);
-     }
-	
-	// console.log("GeoFlickrDebug: vert offset = " + geoflickr_vars.geoflickrverticaloffset + " and adjustment is " + adjustment);
-	
-    const toolbar_top = parseInt(image_offset.top) + 10 - adjustment;
-    const toolbar_left = parseInt(image_offset.left) + 10;
+	properties.forEach(property => body.style.setProperty(property.name, property.computed, 'important'));
+
+	$j(body).one('thickbox:removed', function () {
+		properties.forEach(property => body.style.setProperty(property.name, property.inline, property.priority));
+	});
+}
+
+
+function geoflickr_show_toolbar(flickr_id, image_offset) {
+	// Vertical offset chosen in the settings: a positive value moves the balloon higher
+	const vertical_offset = parseInt(geoflickr_vars.geoflickrverticaloffset, 10) || 0;
 
 	// console.log(("GeoFlickrDebug: window.innerWidth = " + window.innerWidth);
 	
@@ -149,12 +156,15 @@ function geoflickr_show_toolbar(flickr_id, image_offset) {
         src: geoflickr_vars.geoflickrplugindirurl + 'images/red_marker16.png'
     }));
 
-    toolbar_div.empty().append(toolbar_link).css({
-        left: toolbar_left + 'px',
-        top: toolbar_top + 'px'
-    });
+    toolbar_link.on('click', geoflickr_keep_scroll);
 
-    toolbar_div.show();
+    // offset() places the balloon from the top of the page, whichever element it is positioned from. That differs
+    // between themes: some position it from the <body>, which the admin bar or a menu bar pushes down.
+    // It must be visible first. 9 and not 10, because of the 1px border around the pin.
+    toolbar_div.empty().append(toolbar_link).show().offset({
+        top: parseInt(image_offset.top, 10) + 9 - vertical_offset,
+        left: parseInt(image_offset.left, 10) + 9
+    });
 
 }
 
