@@ -81,6 +81,7 @@ Thanks to [tariquesani](http://www.sanisoft.com/ "tarique sani website") who dev
 
 = Unreleased =
 * Fixed the page going back to its top when opening the map while logged in, with some themes and plugins
+* Fixed the balloon appearing above the photo in some themes, for example when logged in. If you set a vertical offset to correct this, set it back to 0
 
 = 1.50 (20261227) =
 * Tested with Wordpress 7.2
