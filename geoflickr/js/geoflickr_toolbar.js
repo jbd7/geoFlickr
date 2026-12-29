@@ -114,6 +114,28 @@ function geoflickr_findimages() {
 }
 
 
+// Thickbox adds the class "modal-open" to the page. WordPress styles, often loaded only for logged-in users,
+// then hide what overflows the body. In themes where <body> is only as tall as the window and <html> has the
+// scrollbar, that cuts the page to one screen, which sends the visitor back to its top.
+// Keep the overflow that the page had before the popup, until the popup is closed.
+function geoflickr_keep_scroll() {
+	const body = document.body;
+	const before = window.getComputedStyle(body);
+	const properties = ['overflow-x', 'overflow-y'].map(name => ({
+		name: name,
+		computed: before.getPropertyValue(name),
+		inline: body.style.getPropertyValue(name),
+		priority: body.style.getPropertyPriority(name)
+	}));
+
+	properties.forEach(property => body.style.setProperty(property.name, property.computed, 'important'));
+
+	$j(body).one('thickbox:removed', function () {
+		properties.forEach(property => body.style.setProperty(property.name, property.inline, property.priority));
+	});
+}
+
+
 function geoflickr_show_toolbar(flickr_id, image_offset) {
   /* Adjust balloon position if a toolbar takes up height space at the top of the webpage */
 
@@ -148,6 +170,8 @@ function geoflickr_show_toolbar(flickr_id, image_offset) {
         alt: 'Location',
         src: geoflickr_vars.geoflickrplugindirurl + 'images/red_marker16.png'
     }));
+
+    toolbar_link.on('click', geoflickr_keep_scroll);
 
     toolbar_div.empty().append(toolbar_link).css({
         left: toolbar_left + 'px',

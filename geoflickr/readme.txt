@@ -79,6 +79,9 @@ Thanks to [tariquesani](http://www.sanisoft.com/ "tarique sani website") who dev
 
 == Changelog ==
 
+= Unreleased =
+* Fixed the page going back to its top when opening the map while logged in, with some themes and plugins
+
 = 1.50 (20261227) =
 * Tested with Wordpress 7.2
 * Fixed the popup showing the normal page instead of the map on the home, category, tag, archive and search pages
